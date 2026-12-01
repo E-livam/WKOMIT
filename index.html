@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WKOMIT - What Kind Of Mind Is This?</title>
+    
+    <!-- Biblioteca para Caça-Palavras e Palavras-Cruzadas -->
+    <script src="https://cdn.jsdelivr.net/npm/@webwriter/word-puzzle@1.0.6/dist/widgets/webwriter-word-puzzle.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/@webwriter/word-puzzle@1.0.6/dist/widgets/webwriter-word-puzzle.min.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #6d28d9;
+            --secondary: #ec4899;
+            --bg: #f3f4f6;
+            --text: #1f2937;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+        
+        /* Layout Responsivo */
+        header { background: linear-gradient(135deg, var(--primary), var(--secondary)); color: white; padding: 2rem 1rem; text-align: center; }
+        header h1 { font-size: clamp(2rem, 5vw, 3.5rem); margin-bottom: 0.5rem; }
+        header p { font-size: clamp(1rem, 2vw, 1.2rem); opacity: 0.9; }
+        
+        .container { max-width: 1200px; margin: 0 auto; padding: 2rem 1rem; }
+        
+        /* Grid de Jogos */
+        .games-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem; margin-top: 2rem; }
+        
+        .game-card { background: white; border-radius: 16px; padding: 1.5rem; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); display: flex; flex-direction: column; }
+        .game-card h2 { color: var(--primary); margin-bottom: 1rem; font-size: 1.5rem; }
+        .game-card .info { font-size: 0.9rem; color: #6b7280; margin-bottom: 1rem; font-style: italic; border-left: 3px solid var(--secondary); padding-left: 0.8rem; }
+        
+        /* Jogo da Velha */
+        .tic-tac-toe-board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; background: #e5e7eb; padding: 5px; border-radius: 8px; aspect-ratio: 1; max-width: 300px; margin: 0 auto; }
+        .tic-tac-toe-board button { background: white; border: none; font-size: 2.5rem; font-weight: bold; cursor: pointer; border-radius: 4px; display: flex; align-items: center; justify-content: center; transition: background 0.2s; }
+        .tic-tac-toe-board button:hover { background: #f3f4f6; }
+        .tic-tac-toe-board button:disabled { cursor: not-allowed; opacity: 0.8; }
+        .status { text-align: center; margin-top: 1rem; font-weight: bold; font-size: 1.2rem; }
+
+        /* Área do Widget ElevenLabs */
+        elevenlabs-convai {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+            transform: scale(1.1);
+            transform-origin: bottom right;
+        }
+
+        /* Ajustes Mobile */
+        @media (max-width: 600px) {
+            .games-grid { grid-template-columns: 1fr; }
+            .tic-tac-toe-board { max-width: 250px; }
+            elevenlabs-convai { transform: scale(1); bottom: 15px; right: 15px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>WKOMIT</h1>
+        <p>What Kind Of Mind Is This?</p>
+    </header>
+
+    <main class="container">
+        <section class="games-grid">
+
+            <!-- Jogo da Velha -->
+            <div class="game-card">
+                <h2>Jogo da Velha</h2>
+                <div class="info">O Jogo da Velha é um dos passatempos mais antigos da humanidade, com variações encontradas no Egito Antigo. Ele desenvolve o raciocínio lógico e a antecipação de jogadas.</div>
+                <div class="tic-tac-toe-board" id="ticTacToeBoard">
+                    <!-- Células geradas via JS -->
+                </div>
+                <div class="status" id="ticTacToeStatus">Vez do Jogador X</div>
+                <button onclick="resetTicTacToe()" style="margin-top:1rem; padding:0.5rem; background:var(--primary); color:white; border:none; border-radius:8px; cursor:pointer; width:100%;">Reiniciar Jogo</button>
+            </div>
+
+            <!-- Quiz -->
+            <div class="game-card">
+                <h2>Quiz de Conhecimentos</h2>
+                <div class="info">Teste seus conhecimentos sobre ciência e história. Cada pergunta traz um fato curioso que expande seu repertório cultural.</div>
+                <div id="quizContainer">
+                    <p id="quizQuestion">Carregando pergunta...</p>
+                    <div id="quizOptions" style="display:flex; flex-direction:column; gap:0.5rem; margin-top:1rem;"></div>
+                    <p id="quizFeedback" style="margin-top:1rem; font-weight:bold;"></p>
+                </div>
+            </div>
+
+            <!-- Caça-Palavras / Palavras-Cruzadas (Placeholder visual) -->
+            <div class="game-card">
+                <h2>Caça-Palavras & Cruzadas</h2>
+                <div class="info">Os caça-palavras estimulam a atenção visual e a memória de trabalho. Já as palavras-cruzadas são excelentes para o vocabulário e a flexibilidade cognitiva.</div>
+                <webwriter-word-puzzle id="wordPuzzle" style="display:block; width:100%; height:300px;"></webwriter-word-puzzle>
+                <p style="font-size:0.8rem; text-align:center; margin-top:0.5rem; color:#6b7280;">(Componente de exemplo - Configure as palavras no painel)</p>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- SCRIPT DO WIDGET ELEVENLABS -->
+    <!-- Substitua "SEU_AGENT_ID_AQUI" pelo ID copiado do painel da ElevenLabs -->
+    <elevenlabs-convai agent-id="SEU_AGENT_ID_AQUI"></elevenlabs-convai>
+    <script src="https://unpkg.com/@elevenlabs/convai-widget-embed" async type="text/javascript"></script>
+
+    <script>
+        // --- LÓGICA DO JOGO DA VELHA ---
+        let boardState = ["", "", "", "", "", "", "", "", ""];
+        let currentPlayer = "X";
+        let gameActive = true;
+
+        const boardElement = document.getElementById('ticTacToeBoard');
+        const statusElement = document.getElementById('ticTacToeStatus');
+
+        function initTicTacToe() {
+            boardElement.innerHTML = '';
+            boardState.forEach((_, index) => {
+                const btn = document.createElement('button');
+                btn.textContent = boardState[index];
+                btn.disabled = !gameActive || boardState[index] !== "";
+                btn.onclick = () => handleMove(index);
+                boardElement.appendChild(btn);
+            });
+        }
+
+        function handleMove(index) {
+            if (!gameActive || boardState[index] !== "") return;
+            boardState[index] = currentPlayer;
+            checkWinner();
+            if (gameActive) {
+                currentPlayer = currentPlayer === "X" ? "O" : "X";
+                statusElement.textContent = `Vez do Jogador ${currentPlayer}`;
+            }
+            initTicTacToe();
+        }
+
+        function checkWinner() {
+            const winPatterns = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+            for (let pattern of winPatterns) {
+                const [a, b, c] = pattern;
+                if (boardState[a] && boardState[a] === boardState[b] && boardState[a] === boardState[c]) {
+                    statusElement.textContent = `Jogador ${boardState[a]} venceu!`;
+                    gameActive = false;
+                    initTicTacToe();
+                    return;
+                }
+            }
+            if (!boardState.includes("")) {
+                statusElement.textContent = "Empate!";
+                gameActive = false;
+                initTicTacToe();
+            }
+        }
+
+        function resetTicTacToe() {
+            boardState = ["", "", "", "", "", "", "", "", ""];
+            currentPlayer = "X";
+            gameActive = true;
+            statusElement.textContent = "Vez do Jogador X";
+            initTicTacToe();
+        }
+
+        // --- LÓGICA DO QUIZ (Exemplo Simples) ---
+        const quizData = [
+            { question: "Qual é o planeta conhecido como 'Planeta Vermelho'?", options: ["Vênus", "Marte", "Júpiter"], answer: 1 },
+            { question: "Quem pintou a Mona Lisa?", options: ["Van Gogh", "Picasso", "Leonardo da Vinci"], answer: 2 }
+        ];
+        let currentQuizIndex = 0;
+
+        function loadQuiz() {
+            const q = quizData[currentQuizIndex];
+            document.getElementById('quizQuestion').textContent = q.question;
+            const optionsDiv = document.getElementById('quizOptions');
+            optionsDiv.innerHTML = '';
+            q.options.forEach((opt, i) => {
+                const btn = document.createElement('button');
+                btn.textContent = opt;
+                btn.style.cssText = "padding:0.8rem; border:1px solid #d1d5db; border-radius:8px; background:white; cursor:pointer; font-size:1rem;";
+                btn.onclick = () => {
+                    if (i === q.answer) {
+                        document.getElementById('quizFeedback').textContent = "Correto! Curiosidade: Marte tem essa cor por causa do óxido de ferro.";
+                        document.getElementById('quizFeedback').style.color = "green";
+                    } else {
+                        document.getElementById('quizFeedback').textContent = "Incorreto. Tente novamente!";
+                        document.getElementById('quizFeedback').style.color = "red";
+                    }
+                };
+                optionsDiv.appendChild(btn);
+            });
+        }
+
+        // Inicialização
+        initTicTacToe();
+        loadQuiz();
+
+    </script>
+</body>
+</html>
